@@ -29,7 +29,7 @@ cmake --build --preset x64-release
 - `build/x86/settings_save_fix.dll`
 - `build/x64/settings_save_fix.dll.x64.dll`
 
-x64 的双后缀是 BetterNCM 对 64 位原生 DLL 的命名约定。工程通过 `MultiThreaded` 静态链接 MSVC 运行库，插件不依赖外部 VC++ 运行时。
+x64 的双后缀是 BetterNCM 对 64 位原生 DLL 的命名约定。工程通过 `MultiThreaded` 静态链接 MSVC 运行库，插件不依赖外部 VC++ 运行时。CI 会安装 LLVM 23.1.3 并以其中的 `clang-cl` 构建，以满足 VS 2026 MSVC STL 对 Clang 22+ 的要求。
 
 仓库没有自动化测试；CI（`.github/workflows/ci.yml`）在 push/PR 上用上述两个 preset 做双架构构建校验。格式化配置见 `.clang-format`（Google 基础、Tab 缩进、缩进宽度 4、列宽 110），CI 目前只做构建校验。clangd 读取根目录的 `compile_commands.json`（被 `.gitignore` 忽略）；构建时 CMake 会自动把当前架构的编译数据库复制到根目录，交替构建 x86/x64 时以最后一次构建为准。
 
