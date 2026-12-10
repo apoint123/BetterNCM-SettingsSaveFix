@@ -1,0 +1,19 @@
+CompileFlags:
+  CompilationDatabase: .
+
+Diagnostics:
+  UnusedIncludes: Strict
+
+InlayHints:
+  Enabled: true
+  ParameterNames: true
+  DeducedTypes: true
+  Designators: true
+
+Hover:
+  ShowAKA: true
+---
+If:
+  PathMatch: third_party/.*
+Diagnostics:
+  Suppress: "*"

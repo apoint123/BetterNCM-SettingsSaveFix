@@ -1,0 +1,6 @@
+build/
+dist/
+out/
+.vs/
+*.user
+compile_commands.json

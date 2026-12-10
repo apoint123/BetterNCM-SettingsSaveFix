@@ -1,0 +1,41 @@
+{
+	"version": 4,
+	"configurePresets": [
+		{
+			"name": "x86-release",
+			"displayName": "x86 Release (NCM 2.x)",
+			"generator": "Ninja",
+			"binaryDir": "${sourceDir}/build/x86",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Release",
+				"CMAKE_CXX_COMPILER": "clang-cl.exe",
+				"CMAKE_CXX_FLAGS": "-m32",
+				"CMAKE_CXX_FLAGS_RELEASE": "/O1 /Ob1 /DNDEBUG",
+				"CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+			}
+		},
+		{
+			"name": "x64-release",
+			"displayName": "x64 Release (NCM 3.x)",
+			"generator": "Ninja",
+			"binaryDir": "${sourceDir}/build/x64",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Release",
+				"CMAKE_CXX_COMPILER": "clang-cl.exe",
+				"CMAKE_CXX_FLAGS": "-m64",
+				"CMAKE_CXX_FLAGS_RELEASE": "/O1 /Ob1 /DNDEBUG",
+				"CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+			}
+		}
+	],
+	"buildPresets": [
+		{
+			"name": "x86-release",
+			"configurePreset": "x86-release"
+		},
+		{
+			"name": "x64-release",
+			"configurePreset": "x64-release"
+		}
+	]
+}

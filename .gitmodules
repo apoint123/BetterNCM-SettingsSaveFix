@@ -1,0 +1,6 @@
+[submodule "third_party/detours"]
+	path = third_party/detours
+	url = https://github.com/microsoft/Detours.git
+[submodule "third_party/cef"]
+	path = third_party/cef
+	url = https://github.com/BetterNCM/libcef.git

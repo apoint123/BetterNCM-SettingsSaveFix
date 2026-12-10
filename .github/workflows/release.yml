@@ -1,0 +1,147 @@
+name: 构建与发布
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check-version:
+    name: 检查版本与 Tag
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      artifact: ${{ steps.version.outputs.artifact }}
+      tag_exists: ${{ steps.version.outputs.tag_exists }}
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 读取版本并检查 Tag
+        id: version
+        shell: pwsh
+        run: |
+          $manifest = Get-Content -Raw -LiteralPath assets/manifest.json | ConvertFrom-Json
+          $version = $manifest.version
+          $slug = $manifest.slug
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            throw "assets/manifest.json 中缺少有效的 version 字段"
+          }
+          if ([string]::IsNullOrWhiteSpace($slug)) {
+            throw "assets/manifest.json 中缺少有效的 slug 字段"
+          }
+          $tag = "v$version"
+          $remoteTag = git ls-remote --tags origin "refs/tags/$tag"
+          if ($LASTEXITCODE -ne 0) {
+            throw "查询远程 Tag $tag 失败"
+          }
+          $tagExists = -not [string]::IsNullOrWhiteSpace([string]$remoteTag)
+          Write-Output "当前版本: $tag (已存在: $tagExists)"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "artifact=$slug-$version.plugin" >> $env:GITHUB_OUTPUT
+          "tag_exists=$($tagExists.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+  build:
+    name: 构建 (${{ matrix.arch }})
+    needs: check-version
+    if: needs.check-version.outputs.tag_exists == 'false'
+    runs-on: windows-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86
+            preset: x86-release
+            output: settings_save_fix.dll
+          - arch: x64
+            preset: x64-release
+            output: settings_save_fix.dll.x64.dll
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+        with:
+          submodules: "recursive"
+
+      - name: 配置项目
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: 构建项目
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-${{ matrix.arch }}
+          path: build/${{ matrix.arch }}/${{ matrix.output }}
+          if-no-files-found: error
+
+  publish:
+    name: 部署插件分支并发布 Release
+    needs:
+      - check-version
+      - build
+    if: needs.check-version.outputs.tag_exists == 'false'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+
+      - name: 下载构建产物
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: 准备插件目录
+        shell: pwsh
+        run: |
+          $staging = "dist/staging"
+          New-Item -ItemType Directory -Force -Path $staging | Out-Null
+          Copy-Item -LiteralPath "assets/manifest.json" -Destination (Join-Path $staging "manifest.json") -Force
+          Copy-Item -LiteralPath "artifacts/plugin-x86/settings_save_fix.dll" -Destination (Join-Path $staging "settings_save_fix.dll") -Force
+          Copy-Item -LiteralPath "artifacts/plugin-x64/settings_save_fix.dll.x64.dll" -Destination (Join-Path $staging "settings_save_fix.dll.x64.dll") -Force
+
+      - name: 打包插件文件
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/staging/*" -DestinationPath "${{ needs.check-version.outputs.artifact }}" -Force
+
+      - name: 部署到插件分支
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist/staging
+          publish_branch: release
+          force_orphan: true
+          user_name: "github-actions[bot]"
+          user_email: "github-actions[bot]@users.noreply.github.com"
+
+      - name: 生成 Artifact Attestation
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ${{ needs.check-version.outputs.artifact }}
+
+      - name: 创建 Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.check-version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: ${{ needs.check-version.outputs.artifact }}
