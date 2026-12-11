@@ -6,6 +6,7 @@
 	"version": "1.0.0",
 	"author": "apoint123",
 	"description": "修复网易云音乐关闭时插件与客户端设置无法保存的问题",
+	"preview": "preview.png",
 	"ncm3-compatible": true,
 	"ncm-version-req": ">=2.10.2",
 	"betterncm_version": ">=1.0.0",

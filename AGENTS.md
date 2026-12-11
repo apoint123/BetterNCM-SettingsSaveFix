@@ -76,5 +76,6 @@ x64 的双后缀是 BetterNCM 对 64 位原生 DLL 的命名约定。工程通�
 ## 打包与发布
 
 - `assets/manifest.json` 是插件元数据的唯一来源（`slug`、`version`、`native_plugin` 等）；`build/`、`dist/`、`compile_commands.json` 均被忽略。
-- `.plugin` 文件是 zip：根目录包含 `manifest.json`、`settings_save_fix.dll`、`settings_save_fix.dll.x64.dll`。发布工作流按 `assets/manifest.json` 的 `version` 生成 `SettingsSaveFix-<version>.plugin`。
+- `assets/banner.png` 是 README 使用的高清横幅（2400×720）；`assets/preview.png` 是插件商店使用的压缩预览图（1200×360），由 `assets/manifest.json` 的 `preview` 字段引用。
+- `.plugin` 文件是 zip：根目录包含 `manifest.json`、`settings_save_fix.dll`、`settings_save_fix.dll.x64.dll`。发布工作流按 `assets/manifest.json` 的 `version` 生成 `SettingsSaveFix-<version>.plugin`；`preview.png` 仅随 `release` 插件分支发布，不打进 `.plugin`。
 - 发布方式：提升 `assets/manifest.json` 的 `version` 并推送到 `main`。`.github/workflows/release.yml` 检查 `v<version>` Tag——不存在则构建双架构、把整包部署到 `release` 插件分支并创建 GitHub Release；Tag 已存在则跳过构建与发布。

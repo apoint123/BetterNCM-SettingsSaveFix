@@ -1,3 +1,5 @@
+![SettingsSaveFix](./assets/banner.png)
+
 # BetterNCM 设置保存修复插件
 
 用于修复 BetterNCM 在处理 CEF `on_title_change` 回调时未归还引用所有权，进而引发网易云音乐退出时触发 `libcef` 断点崩溃（`0x80000003`）、截断 DOMStorage 收尾刷盘并导致最近写入的 `localStorage` 与插件设置丢失的问题。

@@ -136,6 +136,11 @@ jobs:
         run: |
           Compress-Archive -Path "dist/staging/*" -DestinationPath "${{ needs.check-version.outputs.artifact }}" -Force
 
+      # 商店预览图只随插件分支发布，不进入 .plugin，避免扩大插件下载体积
+      - name: 准备商店预览图
+        shell: pwsh
+        run: Copy-Item -LiteralPath "assets/preview.png" -Destination "dist/staging/preview.png" -Force
+
       - name: 部署到插件分支
         uses: peaceiris/actions-gh-pages@v4
         with:
